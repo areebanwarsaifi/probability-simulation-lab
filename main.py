@@ -1,65 +1,31 @@
-"""Command-line coin toss probability simulation."""
+"""Command-line probability simulation menu."""
 
 from __future__ import annotations
 
 import argparse
-import random
 from collections.abc import Sequence
 
-
-MAX_TRIALS = 10_000_000
-THEORETICAL_HEADS_PROBABILITY = 0.5
-
-
-def validate_trial_count(trials: int) -> None:
-    """Validate a requested number of coin tosses."""
-    if isinstance(trials, bool) or not isinstance(trials, int):
-        raise TypeError("The trial count must be an integer.")
-    if trials < 1:
-        raise ValueError("The trial count must be at least 1.")
-    if trials > MAX_TRIALS:
-        raise ValueError(
-            f"The trial count must be no more than {MAX_TRIALS:,}."
-        )
-
-
-def simulate_coin_toss(
-    number_of_tosses: int,
-    seed: int | None = None,
-) -> dict[str, int]:
-    """Simulate coin tosses and return the counts of heads and tails."""
-    validate_trial_count(number_of_tosses)
-
-    random_generator = random.Random(seed)
-    counts = {"Heads": 0, "Tails": 0}
-
-    for _ in range(number_of_tosses):
-        outcome = random_generator.choice(("Heads", "Tails"))
-        counts[outcome] += 1
-
-    return counts
-
-
-def calculate_experimental_probability(
-    outcome_count: int,
-    total_trials: int,
-) -> float:
-    """Calculate an outcome probability from a count and total trials."""
-    validate_trial_count(total_trials)
-    if isinstance(outcome_count, bool) or not isinstance(outcome_count, int):
-        raise TypeError("The outcome count must be an integer.")
-    if outcome_count < 0 or outcome_count > total_trials:
-        raise ValueError(
-            "The outcome count must be between 0 and the total trials."
-        )
-
-    return outcome_count / total_trials
+from simulations import (
+    calculate_experimental_probability,
+    calculate_probability_difference,
+    simulate_coin_toss,
+    simulate_dice_rolls,
+    validate_trial_count,
+)
+from simulations.coin_toss import THEORETICAL_HEADS_PROBABILITY
+from simulations.dice import THEORETICAL_DICE_PROBABILITY
 
 
 def build_argument_parser() -> argparse.ArgumentParser:
     """Create the command-line argument parser."""
     parser = argparse.ArgumentParser(
-        description="Compare simulated coin toss probabilities."
+        description="Compare simulated probability experiment results."
+    )
+    parser.add_argument(
+        "--experiment",
+        choices=("coin", "dice"),
+        default=None,
+        help="experiment to run; omit to select from a menu",
     )
     parser.add_argument(
         "--trials",
@@ -76,17 +42,26 @@ def build_argument_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Run the command-line coin toss simulation."""
-    parser = build_argument_parser()
-    arguments = parser.parse_args(argv)
+def select_experiment() -> str:
+    """Ask the user to choose between the two experiments."""
+    print("Select an experiment:")
+    print("1. Coin toss")
+    print("2. Dice roll")
 
-    try:
-        counts = simulate_coin_toss(arguments.trials, arguments.seed)
-    except (TypeError, ValueError) as error:
-        parser.error(str(error))
+    while True:
+        choice = input("Enter 1 or 2: ").strip()
+        if choice == "1":
+            return "coin"
+        if choice == "2":
+            return "dice"
+        print("Please enter 1 or 2.")
 
-    total_trials = counts["Heads"] + counts["Tails"]
+
+def print_coin_toss_results(
+    counts: dict[str, int],
+    total_trials: int,
+) -> None:
+    """Print coin toss counts and probability comparison."""
     heads_probability = calculate_experimental_probability(
         counts["Heads"],
         total_trials,
@@ -95,7 +70,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         counts["Tails"],
         total_trials,
     )
-    difference = abs(heads_probability - THEORETICAL_HEADS_PROBABILITY)
+    difference = calculate_probability_difference(
+        heads_probability,
+        THEORETICAL_HEADS_PROBABILITY,
+    )
 
     print(f"Coin toss simulation ({total_trials:,} trials)")
     print(f"Heads: {counts['Heads']:,}")
@@ -108,6 +86,50 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     print(f"Absolute probability difference: {difference:.4f}")
     print(f"Percentage-point difference: {difference * 100:.2f}")
+
+
+def print_dice_results(
+    counts: dict[int, int],
+    total_trials: int,
+) -> None:
+    """Print dice frequencies and probability comparison."""
+    print(f"Six-sided dice simulation ({total_trials:,} rolls)")
+    print("Face | Frequency | Experimental | Theoretical | Difference")
+    print("-----|-----------|--------------|-------------|-----------")
+
+    for face in range(1, 7):
+        experimental = calculate_experimental_probability(
+            counts[face],
+            total_trials,
+        )
+        difference = calculate_probability_difference(
+            experimental,
+            THEORETICAL_DICE_PROBABILITY,
+        )
+        print(
+            f"{face:>4} | {counts[face]:>9,} | "
+            f"{experimental:>12.4f} | "
+            f"{THEORETICAL_DICE_PROBABILITY:>11.4f} | "
+            f"{difference:>9.4f}"
+        )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the selected command-line probability simulation."""
+    parser = build_argument_parser()
+    arguments = parser.parse_args(argv)
+
+    experiment = arguments.experiment or select_experiment()
+
+    try:
+        if experiment == "coin":
+            counts = simulate_coin_toss(arguments.trials, arguments.seed)
+            print_coin_toss_results(counts, arguments.trials)
+        else:
+            counts = simulate_dice_rolls(arguments.trials, arguments.seed)
+            print_dice_results(counts, arguments.trials)
+    except (TypeError, ValueError) as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":
