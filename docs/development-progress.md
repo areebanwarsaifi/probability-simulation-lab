@@ -1,9 +1,9 @@
 # Development progress
 
 - Project: Probability Simulation Lab
-- Current iteration: 02
-- Last completed iteration: 02
-- Next planned iteration: 02 - Dice simulation and reusable functions
+- Current iteration: 03
+- Last completed iteration: 03
+- Next planned iteration: 04 - Mathematical data visualization
 
 ## Completed features
 
@@ -19,6 +19,11 @@
 - Reusable probability validation and calculation functions
 - Coin toss and dice menu selection
 - Dice frequency and probability comparison
+- Pandas DataFrame statistical results
+- NumPy-based probability calculations
+- Absolute and percentage-point probability differences
+- Expected frequency calculation
+- CSV export
 
 ## Files introduced or changed
 
@@ -38,6 +43,10 @@
 - `tests/test_dice.py`: Deterministic dice count, range, and reproducibility
   tests
 - `main.py`: Added experiment selection and dice result output
+- `simulations/analysis.py`: DataFrame creation and CSV export
+- `tests/test_analysis.py`: Deterministic DataFrame and CSV tests
+- `requirements.txt`: Pinned NumPy and Pandas dependencies
+- `main.py`: Added DataFrame output and optional `--csv` export
 - `.github/copilot-instructions.md`: Reusable project rules and complete
   ten-iteration roadmap
 - `docs/development-progress.md`: This development record
@@ -61,12 +70,20 @@
   - Result: Passed; selected dice through the interactive menu
 - `python3 -m py_compile main.py simulations/*.py tests/*.py`
   - Result: Passed; all Python modules compiled successfully
+- `./.venv/bin/python -m unittest discover -s tests -v`
+  - Result: Passed, 14 tests in 0.010 seconds
+- `./.venv/bin/python main.py --experiment dice --trials 600 --seed 42 --csv /tmp/probability-results.csv`
+  - Result: Passed; printed DataFrame and exported a six-row CSV
+- `./.venv/bin/python main.py --experiment coin --trials 100 --seed 42`
+  - Result: Passed; printed coin results as a DataFrame
+- `./.venv/bin/python -m py_compile main.py simulations/*.py tests/*.py`
+  - Result: Passed; all Python modules compiled successfully
 
 ## Known limitations
 
 - Only command-line coin toss and dice experiments are implemented.
-- No third-party packages are used in this iteration.
-- The simulation does not save results to a file.
+- NumPy and Pandas are now required dependencies.
+- CSV export is currently available only through the command-line interface.
 - The CLI supports a maximum of 10,000,000 trials.
 
 ## Outstanding issues
@@ -80,7 +97,6 @@
 
 ## Remaining development roadmap
 
-- Iteration 03: Pandas statistical analysis
 - Iteration 04: Matplotlib visualization
 - Iteration 05: Streamlit dashboard
 - Iteration 06: Monty Hall problem

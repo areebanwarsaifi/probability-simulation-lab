@@ -6,10 +6,12 @@ import argparse
 from collections.abc import Sequence
 
 from simulations import (
+    build_results_dataframe,
     calculate_experimental_probability,
-    calculate_probability_difference,
+    export_results_csv,
     simulate_coin_toss,
     simulate_dice_rolls,
+    validate_trial_count,
     validate_trial_count,
 )
 from simulations.coin_toss import THEORETICAL_HEADS_PROBABILITY
@@ -39,6 +41,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
         default=None,
         help="optional integer seed for reproducible results",
     )
+    parser.add_argument(
+        "--csv",
+        default=None,
+        help="optional path for exporting results as a CSV file",
+    )
     return parser
 
 
@@ -62,30 +69,13 @@ def print_coin_toss_results(
     total_trials: int,
 ) -> None:
     """Print coin toss counts and probability comparison."""
-    heads_probability = calculate_experimental_probability(
-        counts["Heads"],
-        total_trials,
-    )
-    tails_probability = calculate_experimental_probability(
-        counts["Tails"],
-        total_trials,
-    )
-    difference = calculate_probability_difference(
-        heads_probability,
-        THEORETICAL_HEADS_PROBABILITY,
-    )
-
     print(f"Coin toss simulation ({total_trials:,} trials)")
-    print(f"Heads: {counts['Heads']:,}")
-    print(f"Tails: {counts['Tails']:,}")
-    print(f"Experimental heads probability: {heads_probability:.4f}")
-    print(f"Experimental tails probability: {tails_probability:.4f}")
     print(
-        "Theoretical heads probability: "
-        f"{THEORETICAL_HEADS_PROBABILITY:.4f}"
+        build_results_dataframe(
+            counts,
+            THEORETICAL_HEADS_PROBABILITY,
+        ).to_string(index=False)
     )
-    print(f"Absolute probability difference: {difference:.4f}")
-    print(f"Percentage-point difference: {difference * 100:.2f}")
 
 
 def print_dice_results(
@@ -94,24 +84,12 @@ def print_dice_results(
 ) -> None:
     """Print dice frequencies and probability comparison."""
     print(f"Six-sided dice simulation ({total_trials:,} rolls)")
-    print("Face | Frequency | Experimental | Theoretical | Difference")
-    print("-----|-----------|--------------|-------------|-----------")
-
-    for face in range(1, 7):
-        experimental = calculate_experimental_probability(
-            counts[face],
-            total_trials,
-        )
-        difference = calculate_probability_difference(
-            experimental,
+    print(
+        build_results_dataframe(
+            counts,
             THEORETICAL_DICE_PROBABILITY,
-        )
-        print(
-            f"{face:>4} | {counts[face]:>9,} | "
-            f"{experimental:>12.4f} | "
-            f"{THEORETICAL_DICE_PROBABILITY:>11.4f} | "
-            f"{difference:>9.4f}"
-        )
+        ).to_string(index=False)
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -125,9 +103,21 @@ def main(argv: Sequence[str] | None = None) -> None:
         if experiment == "coin":
             counts = simulate_coin_toss(arguments.trials, arguments.seed)
             print_coin_toss_results(counts, arguments.trials)
+            results = build_results_dataframe(
+                counts,
+                THEORETICAL_HEADS_PROBABILITY,
+            )
         else:
             counts = simulate_dice_rolls(arguments.trials, arguments.seed)
             print_dice_results(counts, arguments.trials)
+            results = build_results_dataframe(
+                counts,
+                THEORETICAL_DICE_PROBABILITY,
+            )
+
+        if arguments.csv:
+            export_results_csv(results, arguments.csv)
+            print(f"Results exported to: {arguments.csv}")
     except (TypeError, ValueError) as error:
         parser.error(str(error))
 

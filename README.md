@@ -16,6 +16,8 @@ The application currently provides two command-line experiments:
 - Compare each face's experimental probability with the theoretical 1/6.
 - Select coin toss or dice roll from a menu or command-line option.
 - Optionally use a random seed for reproducible results.
+- Create a structured Pandas DataFrame for each experiment.
+- Export the comparison table to a CSV file.
 
 ## Coin toss experiment
 
@@ -46,8 +48,19 @@ The output compares every face with the theoretical probability.
 
 ## Requirements
 
-- Python 3.10 or newer
-- No third-party packages are required for Iteration 02
+- Python 3.11 or newer
+- NumPy 2.3.5
+- Pandas 2.3.3
+
+## Install dependencies
+
+Create and activate a virtual environment in Windows PowerShell:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
 ## Run the simulation
 
@@ -75,6 +88,16 @@ Omit `--experiment` to display an interactive menu:
 python main.py --trials 100
 ```
 
+Export a DataFrame to CSV:
+
+```powershell
+python main.py --experiment dice --trials 600 --seed 42 --csv dice-results.csv
+```
+
+The CSV contains outcome, frequency, experimental probability, theoretical
+probability, absolute probability difference, percentage-point difference,
+and expected frequency.
+
 The trial count must be an integer from 1 to 10,000,000.
 
 ## Run the tests
@@ -82,6 +105,21 @@ The trial count must be an integer from 1 to 10,000,000.
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+## Statistical DataFrame
+
+The analysis module converts outcome counts into a Pandas DataFrame. For a
+known coin-toss example with 3 heads and 1 tail, the DataFrame contains:
+
+```text
+Outcome  Frequency  Experimental Probability  Theoretical Probability
+Heads            3                      0.75                      0.5
+Tails            1                      0.25                      0.5
+```
+
+The DataFrame also includes absolute probability difference,
+percentage-point difference, and expected frequency. NumPy arrays are used
+to calculate these columns.
 
 ## Project structure
 
@@ -92,10 +130,13 @@ python -m unittest discover -s tests -v
 |   |-- __init__.py
 |   |-- probability.py
 |   |-- coin_toss.py
-|   `-- dice.py
+|   |-- dice.py
+|   `-- analysis.py
 |-- tests/
 |   |-- test_coin_toss.py
-|   `-- test_dice.py
+|   |-- test_dice.py
+|   `-- test_analysis.py
+|-- requirements.txt
 |-- .github/
 |   `-- copilot-instructions.md
 `-- docs/
@@ -104,9 +145,9 @@ python -m unittest discover -s tests -v
 
 ## Planned future experiments
 
-Later iterations will add dice rolls, structured statistical analysis,
-Matplotlib charts, a Streamlit dashboard, Monty Hall, birthday collisions,
-Monte Carlo estimation of pi, and convergence analysis.
+Later iterations will add Matplotlib charts, a Streamlit dashboard, Monty
+Hall, birthday collisions, Monte Carlo estimation of pi, and convergence
+analysis.
 
 ## Development tools and AI assistance
 
