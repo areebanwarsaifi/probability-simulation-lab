@@ -79,3 +79,90 @@ def export_results_csv(
 
     results.to_csv(path, index=False)
     return path
+
+
+def build_monty_hall_dataframe(
+    stay_wins: int,
+    switch_wins: int,
+    total_games: int,
+) -> pd.DataFrame:
+    """Create a stay-versus-switch comparison DataFrame."""
+    if any(
+        isinstance(value, bool) or not isinstance(value, int)
+        for value in (stay_wins, switch_wins, total_games)
+    ):
+        raise TypeError("Monty Hall counts and totals must be integers.")
+    if total_games < 1:
+        raise ValueError("The total game count must be at least 1.")
+    if stay_wins < 0 or switch_wins < 0:
+        raise ValueError("Win counts cannot be negative.")
+    if stay_wins + switch_wins != total_games:
+        raise ValueError("Stay and switch wins must add to total games.")
+
+    theoretical_probabilities = np.array([1 / 3, 2 / 3], dtype=float)
+    experimental_probabilities = np.array(
+        [stay_wins / total_games, switch_wins / total_games],
+        dtype=float,
+    )
+    differences = np.abs(
+        experimental_probabilities - theoretical_probabilities
+    )
+
+    return pd.DataFrame(
+        {
+            "Outcome": ["Stay", "Switch"],
+            "Frequency": [stay_wins, switch_wins],
+            "Experimental Probability": experimental_probabilities,
+            "Theoretical Probability": theoretical_probabilities,
+            "Absolute Probability Difference": differences,
+            "Percentage-point Difference": differences * 100,
+            "Expected Frequency": theoretical_probabilities * total_games,
+        }
+    )
+
+
+def build_birthday_dataframe(
+    collision_count: int,
+    total_trials: int,
+    theoretical_collision_probability: float,
+) -> pd.DataFrame:
+    """Create a birthday collision-versus-no-collision DataFrame."""
+    if any(
+        isinstance(value, bool) or not isinstance(value, int)
+        for value in (collision_count, total_trials)
+    ):
+        raise TypeError("Birthday counts and totals must be integers.")
+    if total_trials < 1:
+        raise ValueError("The total trial count must be at least 1.")
+    if collision_count < 0 or collision_count > total_trials:
+        raise ValueError("The collision count must be within the total.")
+    if not 0 <= theoretical_collision_probability <= 1:
+        raise ValueError("The theoretical probability must be between 0 and 1.")
+
+    no_collision_count = total_trials - collision_count
+    theoretical_probabilities = np.array(
+        [
+            theoretical_collision_probability,
+            1 - theoretical_collision_probability,
+        ],
+        dtype=float,
+    )
+    experimental_probabilities = np.array(
+        [collision_count / total_trials, no_collision_count / total_trials],
+        dtype=float,
+    )
+    differences = np.abs(
+        experimental_probabilities - theoretical_probabilities
+    )
+
+    return pd.DataFrame(
+        {
+            "Outcome": ["Collision", "No collision"],
+            "Frequency": [collision_count, no_collision_count],
+            "Experimental Probability": experimental_probabilities,
+            "Theoretical Probability": theoretical_probabilities,
+            "Absolute Probability Difference": differences,
+            "Percentage-point Difference": differences * 100,
+            "Expected Frequency": theoretical_probabilities * total_trials,
+        }
+    )

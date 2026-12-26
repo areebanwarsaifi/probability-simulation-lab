@@ -8,10 +8,12 @@ from collections.abc import Sequence
 from simulations import (
     build_results_dataframe,
     calculate_experimental_probability,
+    create_frequency_chart,
+    create_probability_comparison_chart,
     export_results_csv,
+    export_chart,
     simulate_coin_toss,
     simulate_dice_rolls,
-    validate_trial_count,
     validate_trial_count,
 )
 from simulations.coin_toss import THEORETICAL_HEADS_PROBABILITY
@@ -45,6 +47,16 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--csv",
         default=None,
         help="optional path for exporting results as a CSV file",
+    )
+    parser.add_argument(
+        "--frequency-chart",
+        default=None,
+        help="optional path for exporting a frequency chart",
+    )
+    parser.add_argument(
+        "--probability-chart",
+        default=None,
+        help="optional path for exporting a probability comparison chart",
     )
     return parser
 
@@ -118,6 +130,20 @@ def main(argv: Sequence[str] | None = None) -> None:
         if arguments.csv:
             export_results_csv(results, arguments.csv)
             print(f"Results exported to: {arguments.csv}")
+        if arguments.frequency_chart:
+            frequency_chart = create_frequency_chart(results)
+            export_chart(frequency_chart, arguments.frequency_chart)
+            print(
+                "Frequency chart exported to: "
+                f"{arguments.frequency_chart}"
+            )
+        if arguments.probability_chart:
+            probability_chart = create_probability_comparison_chart(results)
+            export_chart(probability_chart, arguments.probability_chart)
+            print(
+                "Probability chart exported to: "
+                f"{arguments.probability_chart}"
+            )
     except (TypeError, ValueError) as error:
         parser.error(str(error))
 

@@ -6,7 +6,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from simulations import build_results_dataframe, export_results_csv
+from simulations import (
+    build_birthday_dataframe,
+    build_monty_hall_dataframe,
+    build_results_dataframe,
+    export_results_csv,
+)
 
 
 class AnalysisTest(unittest.TestCase):
@@ -75,6 +80,29 @@ class AnalysisTest(unittest.TestCase):
             build_results_dataframe({}, 0.5)
         with self.assertRaises(ValueError):
             build_results_dataframe({"Heads": 0, "Tails": 0}, 0.5)
+
+    def test_monty_hall_dataframe_uses_theoretical_probabilities(self) -> None:
+        results = build_monty_hall_dataframe(30, 70, 100)
+
+        self.assertEqual(results["Outcome"].tolist(), ["Stay", "Switch"])
+        self.assertEqual(
+            results["Theoretical Probability"].tolist(),
+            [1 / 3, 2 / 3],
+        )
+        self.assertEqual(results["Frequency"].tolist(), [30, 70])
+
+    def test_birthday_dataframe_contains_complementary_probabilities(self) -> None:
+        results = build_birthday_dataframe(40, 100, 0.5)
+
+        self.assertEqual(
+            results["Outcome"].tolist(),
+            ["Collision", "No collision"],
+        )
+        self.assertEqual(
+            results["Theoretical Probability"].tolist(),
+            [0.5, 0.5],
+        )
+        self.assertEqual(results["Frequency"].tolist(), [40, 60])
 
 
 if __name__ == "__main__":
